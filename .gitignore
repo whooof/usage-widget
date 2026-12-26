@@ -17,4 +17,6 @@ Thumbs.db
 coverage.xml
 graphify-out/
 run.log
-swift/.build/
+/swift/.build
+/docs/pinpon/
+/docs/audit/

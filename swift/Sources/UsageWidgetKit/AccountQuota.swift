@@ -124,6 +124,10 @@ public enum AccountQuota {
     /// set, so retired or disabled windows cannot leak in from an older snapshot.
     public static func merge(local: ToolStats, previous: ToolStats?, live: ToolStats?, now: Date = Date()) -> ToolStats {
         var stats = local
+        // Account-only sources have no independent local observation.
+        // A copy of the previous snapshot must not mask a failed read.
+        let accountOnly = stats.tool == "Antigravity" || stats.tool == "Grok"
+        if accountOnly, let live, live.quotas.isEmpty { stats.quotas = [] }
         if let live, !live.quotas.isEmpty {
             stats.quotas = live.quotas
             stats.quotaIsIndependentOfHistory = true
@@ -138,7 +142,7 @@ public enum AccountQuota {
                 stats.quotaIsIndependentOfHistory = previous?.quotaIsIndependentOfHistory ?? false
                 if stats.health == .unavailable || stats.health == .noData { stats.health = previous?.health ?? stats.health }
             }
-            if let live, stats.tool == "Antigravity" || stats.tool == "Grok" { stats.health = live.health }
+            if let live, accountOnly { stats.health = live.health }
         }
         stats.quotas = stats.quotas.map { $0.checkingFreshness(at: now) }
         stats.quotaHistory = [:]

@@ -90,6 +90,9 @@ struct ToolConfigView: View {
                 }
             }
             if tool == "Antigravity" {
+                if model.recoveryFile != nil {
+                    Text(strings.configRecovery).fixedSize(horizontal: false, vertical: true)
+                }
                 Section("Ping My Agent") {
                     pingToggle(strings.pingShort, key: "5h")
                     pingToggle(strings.pingWeekly, key: "weekly")
@@ -112,6 +115,7 @@ struct ToolConfigView: View {
                         .disabled(model.pingRunning || model.isRefreshing || !model.enabledSources.contains(tool)
                                   || !AgentPing.allCases.contains { model.pingOptions.contains($0.rawValue) })
                 }
+                .disabled(model.recoveryFile != nil)
             }
         }
         .formStyle(.grouped)

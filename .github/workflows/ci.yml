@@ -16,6 +16,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: swift build --package-path swift
       - run: ./swift/scripts/test.sh
-      - run: bash -n swift/scripts/build-app.sh swift/scripts/test.sh swift/scripts/install.sh swift/scripts/reinstall.sh
+      - run: |
+          for script in swift/scripts/*.sh; do
+            bash -n "$script"
+          done
       - run: UNIVERSAL_BUILD=1 ./swift/scripts/build-app.sh
       - run: codesign --verify --deep --strict --verbose=2 swift/.build/staging/UsageWidget.app

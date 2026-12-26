@@ -11,6 +11,14 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            if let file = model.recoveryFile {
+                Section {
+                    Text(strings.configRecovery).fixedSize(horizontal: false, vertical: true)
+                    Button(strings.showConfigFile) {
+                        NSWorkspace.shared.activateFileViewerSelecting([file])
+                    }
+                }
+            }
             Section {
                 Picker(strings.refreshInterval, selection: $model.refreshSeconds) {
                     ForEach(Self.intervalOptions, id: \.self) { seconds in

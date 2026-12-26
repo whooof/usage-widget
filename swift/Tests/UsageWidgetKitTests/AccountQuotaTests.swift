@@ -81,6 +81,41 @@ struct AccountQuotaTests {
         #expect(result.alerts.isEmpty)
     }
 
+    @Test(arguments: ["Grok", "Antigravity"])
+    func accountFailureMarksCopiedReadingStaleUntilRecovery(tool: String) throws {
+        let now = Date()
+        var live = ToolStats(tool: tool)
+        live.quotas = [QuotaWindow(tool: tool, label: "weekly", usedPercent: 88,
+                                   resetsAt: nil, observedAt: now)]
+        let first = AccountQuota.merge(local: ToolStats(tool: tool), previous: nil, live: live, now: now)
+        let later = now.addingTimeInterval(60)
+        let unchanged = AccountQuota.merge(local: first, previous: first, live: nil, now: later)
+        #expect(unchanged.quotas == live.quotas)
+        var failure = ToolStats(tool: tool)
+        failure.health = .offline
+        let failed = AccountQuota.merge(local: first, previous: first, live: failure, now: later)
+        let saved = try #require(failed.quotas.first)
+        #expect(saved.quality == .stale)
+        #expect(saved.observedAt == now)
+        #expect(saved.usedPercent == 88)
+        #expect(failed.health == .offline)
+        live.quotas = [QuotaWindow(tool: tool, label: "weekly", usedPercent: 91,
+                                   resetsAt: nil, observedAt: later)]
+        let recovered = AccountQuota.merge(local: failed, previous: failed, live: live, now: later)
+        #expect(recovered.quotas == live.quotas)
+        #expect(recovered.health == .ready)
+    }
+
+    @Test func localEditsOnlyQueryNewlyEnabledAccounts() {
+        let enabled = Set(SourceRegistry.defaults)
+        #expect(HistoryRefresh.budgetChanged.accounts(enabled: enabled).isEmpty)
+        #expect(HistoryRefresh.background.accounts(enabled: enabled).isEmpty)
+        let changed = HistoryRefresh.sourcesChanged(previous: enabled)
+        #expect(changed.accounts(enabled: enabled.subtracting(["Claude Code"])).isEmpty)
+        #expect(changed.accounts(enabled: ["Antigravity", "Grok"]) == ["Grok"])
+        #expect(HistoryRefresh.manual.accounts(enabled: enabled) == enabled)
+    }
+
     @Test func historyTracksChangesOnlyUntilReset() {
         let now = Date()
         var prior: ToolStats?

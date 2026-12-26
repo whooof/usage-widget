@@ -17,6 +17,12 @@ struct Strings: Sendable {
         return date.formatted(style) + " " + clock.time(date)
     }
 
+    var configRecovery: String {
+        t("Settings could not be read. Changes are temporary and pings are off. Repair the file and restart the app.",
+          "Nie udało się odczytać ustawień. Zmiany są tymczasowe, a pingi wyłączone. Napraw plik i uruchom aplikację ponownie.")
+    }
+    var showConfigFile: String { t("Show file in Finder", "Pokaż plik w Finderze") }
+
     var pingShort: String { t("After a 5h reset", "Po odnowieniu limitu 5 h") }
     var pingWeekly: String { t("After a weekly reset", "Po odnowieniu limitu tygodniowego") }
     var pingNow: String { t("Ping now", "Wyślij teraz") }

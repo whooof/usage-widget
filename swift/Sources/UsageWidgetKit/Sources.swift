@@ -443,6 +443,21 @@ private func directoryExists(_ url: URL) -> Bool {
     return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
 }
 
+public enum HistoryRefresh: Equatable {
+    case manual
+    case background
+    case budgetChanged
+    case sourcesChanged(previous: Set<String>)
+
+    public func accounts(enabled: Set<String>) -> Set<String> {
+        switch self {
+        case .manual: enabled
+        case .background, .budgetChanged: []
+        case .sourcesChanged(let previous): enabled.subtracting(previous)
+        }
+    }
+}
+
 public enum SourceRegistry {
     public static let defaults = ["Claude Code", "Codex", "Antigravity"]
     public static let names = defaults + ["Grok"]

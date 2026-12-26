@@ -4,6 +4,13 @@ import Testing
 
 @Suite(.serialized)
 struct PricingTests {
+    @Test func currentCodexModelsHaveStandardRates() {
+        #expect(Pricing.price(for: "gpt-6.2-astra").output == 40)
+        #expect(Pricing.price(for: "gpt-6.2-sol").cacheRead == 0.1)
+        #expect(Pricing.price(for: "gpt-6.1-sol").input == 2)
+        #expect(Pricing.price(for: "gpt-6.1-terra").output == 5)
+    }
+
     @Test
     func testSonnetSubstringMatch() {
         let price = Pricing.price(for: "claude-sonnet-4-5-20260101")

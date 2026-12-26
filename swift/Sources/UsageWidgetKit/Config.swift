@@ -18,6 +18,7 @@ public enum Config {
     /// actually change.
     public nonisolated(unsafe) static let defaults: [String: Any] = [
         "refresh_seconds": 120,
+        "agent_ping_options": AgentPing.defaults.sorted(),
         "weekly_token_budget": [String: Int](),
         "alert_thresholds": [75, 90, 100],
         "alert_state": [String: Any](),
@@ -34,30 +35,32 @@ public enum Config {
     ]
 
     public static func load(configPath: URL = Config.configPath, legacyPath: URL = Config.legacyConfigPath) -> [String: Any] {
+        loadWithRecovery(configPath: configPath, legacyPath: legacyPath).values
+    }
+
+    /// Only a missing file permits migration or first-run defaults. Keep an
+    /// unreadable configuration intact, including during later background saves.
+    public static func loadWithRecovery(configPath: URL = Config.configPath, legacyPath: URL = Config.legacyConfigPath)
+        -> (values: [String: Any], recoveryFile: URL?) {
         var cfg = defaults
-        let source = FileManager.default.fileExists(atPath: configPath.path) ? configPath : legacyPath
-        if let data = try? Data(contentsOf: source),
-           let user = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            for (key, value) in user { cfg[key] = value }
-            var budget = defaults["weekly_token_budget"] as! [String: Int]
-            if let userBudget = user["weekly_token_budget"] as? [String: Int] {
-                for (key, value) in userBudget { budget[key] = value }
+        for source in [configPath, legacyPath] {
+            do {
+                let data = try Data(contentsOf: source)
+                guard let user = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                cfg.merge(user) { _, value in value }
+                break
+            } catch CocoaError.fileReadNoSuchFile {
+                continue
+            } catch {
+                cfg["agent_ping_options"] = [String]()
+                return (cfg, source)
             }
-            cfg["weekly_token_budget"] = budget
-            if source != configPath {
-                save(cfg, to: configPath)
-            }
-        } else {
-            if source == configPath, FileManager.default.fileExists(atPath: source.path) {
-                let backup = source.deletingPathExtension()
-                    .appendingPathExtension("invalid-\(Int(Date().timeIntervalSince1970)).json")
-                try? FileManager.default.moveItem(at: source, to: backup)
-            }
-            save(cfg, to: configPath)
         }
         let result = validated(cfg)
         save(result, to: configPath)
-        return result
+        return (result, nil)
     }
 
     @discardableResult
@@ -73,6 +76,9 @@ public enum Config {
 
     private static func validated(_ input: [String: Any]) -> [String: Any] {
         var cfg = input
+        if let options = input["agent_ping_options"] {
+            cfg["agent_ping_options"] = options as? [String] ?? []
+        }
         cfg["refresh_seconds"] = allowedInt(input["refresh_seconds"], allowed: refreshIntervals, fallback: 120)
         cfg["auto_hide_seconds"] = allowedInt(input["auto_hide_seconds"], allowed: autoHideIntervals, fallback: 8)
         cfg["notifications_enabled"] = input["notifications_enabled"] as? Bool ?? true

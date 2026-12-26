@@ -16,7 +16,7 @@ public struct ModelPrice: Equatable, Sendable {
 
 public enum Pricing {
     public static let overridesPath = Config.configDir.appendingPathComponent("pricing.json")
-    public static let catalogUpdated = "2026-09-28"
+    public static let catalogUpdated = "2026-11-30"
 
     /// USD per million tokens. Keep the most specific identifiers first;
     /// `price(for:)` also sorts by key length to protect override callers.
@@ -35,6 +35,10 @@ public enum Pricing {
         ("gpt-5.6-luna", ModelPrice(input: 0.2, output: 1.2, cacheRead: 0.02, cacheWrite: 0.25)),
         ("gpt-5.6-sol", ModelPrice(input: 4.0, output: 20.0, cacheRead: 0.4, cacheWrite: 5.0)),
         ("gpt-5.6", ModelPrice(input: 4.0, output: 20.0, cacheRead: 0.4, cacheWrite: 5.0)),
+        ("gpt-6.2-astra", ModelPrice(input: 8.0, output: 40.0, cacheRead: 0.4, cacheWrite: 10.0)),
+        ("gpt-6.2-sol", ModelPrice(input: 2.0, output: 10.0, cacheRead: 0.1, cacheWrite: 2.5)),
+        ("gpt-6.1-sol", ModelPrice(input: 2.0, output: 10.0, cacheRead: 0.1, cacheWrite: 2.5)),
+        ("gpt-6.1-terra", ModelPrice(input: 1.0, output: 5.0, cacheRead: 0.05, cacheWrite: 1.25)),
         ("gpt-6-astra", ModelPrice(input: 10.0, output: 50.0, cacheRead: 1.0, cacheWrite: 12.5)),
         ("gpt-6-sol", ModelPrice(input: 2.0, output: 10.0, cacheRead: 0.2, cacheWrite: 2.5)),
         ("gpt-6-luna", ModelPrice(input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125)),

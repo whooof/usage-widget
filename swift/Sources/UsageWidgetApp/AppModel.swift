@@ -37,7 +37,7 @@ final class AppModel: ObservableObject {
             if !enabledSources.contains("Antigravity") { manualPing = false }
             persist("enabled_sources", enabledSources.sorted())
             snapshot = Snapshot(generatedAt: snapshot.generatedAt, tools: snapshot.tools.filter { enabledSources.contains($0.tool) }, state: snapshot.state, completedAt: snapshot.completedAt)
-            refresh()
+            refreshHistory(.sourcesChanged(previous: oldValue))
         }
     }
 
@@ -125,6 +125,7 @@ final class AppModel: ObservableObject {
     var onBackgroundRefreshCompleted: (() -> Void)?
 
     private var timer: Timer?
+    let recoveryFile: URL?
     private var config: [String: Any]
     private var accountTimer: Timer?
     private var pendingHistory = false
@@ -134,9 +135,11 @@ final class AppModel: ObservableObject {
     private var isRequestingNotificationAuthorization = false
 
     init() {
-        let loaded = Config.load()
+        let result = Config.loadWithRecovery()
+        recoveryFile = result.recoveryFile
+        let loaded = result.values
         config = loaded
-        pingOptions = (loaded["agent_ping_options"] as? [String]).map { Set($0) } ?? AgentPing.defaults
+        pingOptions = (loaded["agent_ping_options"] as? [String]).map { Set($0) } ?? []
         pingSuccess = loaded["agent_ping_success"] as? [String: Double] ?? [:]
         let cached = Aggregate.loadCache() ?? .notRefreshed
         let enabled = Set(loaded["enabled_sources"] as? [String] ?? SourceRegistry.defaults)
@@ -171,7 +174,11 @@ final class AppModel: ObservableObject {
     /// firing) while one is already in flight is coalesced into one follow-up
     /// refresh instead of piling up concurrent scans or losing the request.
     func refresh(isBackground: Bool = false) {
-        enqueue(history: true, accounts: isBackground ? [] : enabledSources, background: isBackground)
+        refreshHistory(isBackground ? .background : .manual)
+    }
+
+    private func refreshHistory(_ reason: HistoryRefresh) {
+        enqueue(history: true, accounts: reason.accounts(enabled: enabledSources), background: reason == .background)
     }
 
     private func enqueue(history: Bool, accounts: Set<String>, background: Bool) {
@@ -309,7 +316,7 @@ final class AppModel: ObservableObject {
         var budget = (config["weekly_token_budget"] as? [String: Int]) ?? [:]
         budget[tool] = value
         persist("weekly_token_budget", budget)
-        refresh()
+        refreshHistory(.budgetChanged)
     }
 
     func pingNow() {
@@ -319,7 +326,7 @@ final class AppModel: ObservableObject {
     }
 
     private func runPings(_ quotas: [QuotaWindow], manual: Bool) {
-        guard !pingRunning else { return }
+        guard recoveryFile == nil, !pingRunning else { return }
         pingRunning = true
         Task {
             defer { pingRunning = false }
@@ -377,7 +384,7 @@ final class AppModel: ObservableObject {
 
     private func persist(_ key: String, _ value: Any) {
         config[key] = value
-        if !Config.save(config) {
+        if recoveryFile == nil, !Config.save(config) {
             AppLog.log("failed to persist configuration key \(key)", category: "storage")
         }
     }
