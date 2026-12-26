@@ -68,11 +68,26 @@ struct ToolCardView: View {
             Image(systemName: symbolName)
                 .foregroundStyle(.secondary)
             Text(stats.tool)
-                .font(.title3.weight(.semibold))
+                .font(density == "minimal" ? .subheadline.weight(.medium) : .title3.weight(.semibold))
+            if let date = stats.lastObservation {
+                let details = strings.lastObservation + " " + strings.dateTime(date)
+                Text("(\(strings.clock.time(date)))")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .help(details)
+                    .accessibilityLabel(details)
+            }
             Spacer()
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+            if density != "minimal" {
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            } else if stats.quotas.isEmpty {
+                Text("\(formatTokenCount(stats.tokensWeek)) \(strings.week)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -97,7 +112,7 @@ struct ToolCardView: View {
             if !stats.quotas.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(stats.quotas.enumerated()), id: \.offset) { _, quota in
-                        QuotaBarView(quota: quota, strings: strings, locale: model.locale, compact: false)
+                        QuotaBarView(quota: quota, strings: strings, compact: false)
                     }
                 }
                 .padding(.top, 2)
@@ -120,7 +135,7 @@ struct ToolCardView: View {
             if !stats.quotas.isEmpty {
                 VStack(alignment: .leading, spacing: 5) {
                     ForEach(Array(stats.quotas.enumerated()), id: \.offset) { _, quota in
-                        QuotaBarView(quota: quota, strings: strings, locale: model.locale, compact: true)
+                        QuotaBarView(quota: quota, strings: strings, compact: true)
                     }
                 }
             }
@@ -134,18 +149,7 @@ struct ToolCardView: View {
     /// header cramped and hard to read.
     private var minimalBody: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Image(systemName: symbolName)
-                    .foregroundStyle(.secondary)
-                Text(stats.tool)
-                    .font(.subheadline.weight(.medium))
-                Spacer()
-                if stats.quotas.isEmpty {
-                    Text("\(formatTokenCount(stats.tokensWeek)) \(strings.week)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            headerRow
             if !stats.quotas.isEmpty {
                 FlowLayout(spacing: 8) {
                     ForEach(Array(stats.quotas.enumerated()), id: \.offset) { _, quota in
@@ -174,10 +178,6 @@ struct ToolCardView: View {
         VStack(alignment: .leading, spacing: 4) {
             if let integration = stats.integration {
                 Text(strings.claudeHookState(integration.hook)).font(.caption2)
-                if let observed = integration.observedAt {
-                    Text(strings.lastObservation + " " + observed.formatted(Date.FormatStyle(date: .numeric, time: .shortened).locale(model.locale)))
-                        .font(.caption2).foregroundStyle(.secondary)
-                }
                 if let diagnostic = integration.diagnostic {
                     Text(diagnostic).font(.caption2).foregroundStyle(.secondary)
                 }

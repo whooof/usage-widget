@@ -55,6 +55,12 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
 
+                Picker(strings.timeFormatLabel, selection: $model.clockFormat) {
+                    Text("12 h").tag(ClockFormat.twelve)
+                    Text("24 h").tag(ClockFormat.twentyFour)
+                }
+                .pickerStyle(.segmented)
+
                 Picker(strings.themeLabel, selection: $model.theme) {
                     Text(strings.themeStandard).tag("standard")
                     Text(strings.themeGlass).tag("glass")

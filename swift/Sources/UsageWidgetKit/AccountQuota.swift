@@ -30,9 +30,12 @@ public enum AccountQuota {
     }
 
     static func command(_ url: URL, _ args: [String], timeout: TimeInterval = 15) -> Data? {
+        // agy prints its command list to stderr even on success. Keep
+        // diagnostics separate for all data responses, especially JSON.
         let result = CommandRunner.run(executable: url, arguments: args,
                                        currentDirectory: FileManager.default.temporaryDirectory,
-                                       standardInput: Data(), separateStandardError: true, timeout: timeout)
+                                       standardInput: Data(), separateStandardError: !(url.lastPathComponent == "agy" && args == ["--help"]),
+                                       timeout: timeout)
         return result.status == 0 && !result.timedOut ? result.stdout : nil
     }
 

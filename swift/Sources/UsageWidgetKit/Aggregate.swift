@@ -8,6 +8,9 @@ public struct ToolStats: Equatable, Sendable {
     public var costToday: Double = 0
     public var costWeek: Double = 0
     public var quotas: [QuotaWindow] = []
+    public var lastObservation: Date? {
+        quotas.lazy.filter { $0.quality != .estimated }.compactMap(\.observedAt).max() ?? integration?.observedAt
+    }
     public var quotaHistory: [String: [Int]] = [:]
     public var health: SourceHealth = .ready
     public var quotaIsIndependentOfHistory = false

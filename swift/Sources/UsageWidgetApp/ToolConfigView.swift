@@ -101,7 +101,7 @@ struct ToolConfigView: View {
                                 Text(strings.pingFailed).font(.caption).foregroundStyle(.orange)
                             }
                             if let time = model.pingSuccess[group.rawValue] {
-                                Text("\(strings.pingLast) · \(Date(timeIntervalSince1970: time).formatted())")
+                                Text("\(strings.pingLast) · \(strings.dateTime(Date(timeIntervalSince1970: time)))")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }

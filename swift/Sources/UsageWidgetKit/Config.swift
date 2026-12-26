@@ -25,6 +25,7 @@ public enum Config {
         "show_on_refresh": false,
         "auto_hide_seconds": 8,
         "language": "en",
+        "time_format": 24,
         "theme": "standard",
         "tray_icon": "gauge",
         "density": "comfortable",
@@ -77,6 +78,7 @@ public enum Config {
         cfg["notifications_enabled"] = input["notifications_enabled"] as? Bool ?? true
         let columns = input["columns"] as? Int ?? 1
         cfg["columns"] = [1, 2].contains(columns) ? columns : 1
+        cfg["time_format"] = allowedInt(input["time_format"], allowed: [12, 24], fallback: 24)
         cfg["language"] = allowedString(input["language"], allowed: ["en", "pl"], fallback: "en")
         cfg["theme"] = allowedString(input["theme"], allowed: ["standard", "glass"], fallback: "standard")
         cfg["tray_icon"] = allowedString(input["tray_icon"], allowed: ["gauge", "app"], fallback: "gauge")

@@ -69,6 +69,12 @@ final class AppModel: ObservableObject {
         }
     }
 
+    @Published var clockFormat: ClockFormat {
+        didSet {
+            if clockFormat != oldValue { persist("time_format", clockFormat.rawValue) }
+        }
+    }
+
     @Published var language: String {
         didSet {
             guard language != oldValue else { return }
@@ -110,8 +116,8 @@ final class AppModel: ObservableObject {
         }
     }
 
-    var strings: Strings { Strings(language: language) }
-    var locale: Locale { Locale(identifier: language == "pl" ? "pl_PL" : "en_US") }
+    var strings: Strings { Strings(language: language, clock: clockFormat) }
+    var locale: Locale { strings.locale }
     var isGlassTheme: Bool { theme == "glass" }
 
     /// Set by StatusBarController after both it and this model exist, so a
@@ -140,6 +146,7 @@ final class AppModel: ObservableObject {
         refreshSeconds = (loaded["refresh_seconds"] as? Int) ?? 120
         showOnRefresh = (loaded["show_on_refresh"] as? Bool) ?? false
         autoHideSeconds = (loaded["auto_hide_seconds"] as? Int) ?? 8
+        clockFormat = ClockFormat(rawValue: loaded["time_format"] as? Int ?? 24) ?? .twentyFour
         language = (loaded["language"] as? String) ?? "en"
         theme = (loaded["theme"] as? String) ?? "standard"
         trayIcon = (loaded["tray_icon"] as? String) ?? "gauge"

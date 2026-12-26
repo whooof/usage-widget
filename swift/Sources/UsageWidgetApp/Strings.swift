@@ -9,6 +9,13 @@ import UsageWidgetKit
 /// regardless of macOS's own language setting.
 struct Strings: Sendable {
     let language: String
+    let clock: ClockFormat
+    var locale: Locale { Locale(identifier: language == "pl" ? "pl_PL" : "en_US") }
+
+    func dateTime(_ date: Date, abbreviated: Bool = false) -> String {
+        let style = Date.FormatStyle(date: abbreviated ? .abbreviated : .numeric, time: .omitted).locale(locale)
+        return date.formatted(style) + " " + clock.time(date)
+    }
 
     var pingShort: String { t("After a 5h reset", "Po odnowieniu limitu 5 h") }
     var pingWeekly: String { t("After a weekly reset", "Po odnowieniu limitu tygodniowego") }
@@ -49,6 +56,7 @@ struct Strings: Sendable {
     var autoHideLabel: String { t("Auto-hide after", "Automatycznie ukryj po") }
     func autoHideOption(seconds: Int) -> String { t("\(seconds)s", "\(seconds)s") }
     var startAtLogin: String { t("Start at login", "Uruchamiaj przy starcie systemu") }
+    var timeFormatLabel: String { t("Time format", "Format godziny") }
     var languageLabel: String { t("Language", "Język") }
     var themeLabel: String { t("Theme", "Motyw") }
     var themeStandard: String { t("Standard", "Standardowy") }

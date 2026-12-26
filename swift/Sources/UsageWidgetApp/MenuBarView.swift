@@ -161,11 +161,7 @@ struct MenuBarView: View {
     }
 
     private var lastRefreshTime: String {
-        let formatter = DateFormatter()
-        formatter.locale = model.locale
-        formatter.timeStyle = .short
-        formatter.dateStyle = .short
-        return formatter.string(from: model.snapshot.completedAt ?? model.snapshot.generatedAt)
+        strings.dateTime(model.snapshot.completedAt ?? model.snapshot.generatedAt)
     }
 
     private func openSettings() {

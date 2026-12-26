@@ -10,6 +10,7 @@ struct LogsView: View {
     @ObservedObject var model: AppModel
 
     @State private var text = ""
+    @State private var rawLog = ""
     @State private var autoRefresh = true
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
     private var strings: Strings { model.strings }
@@ -52,12 +53,16 @@ struct LogsView: View {
         .frame(minWidth: 640, minHeight: 420)
         .environment(\.locale, model.locale)
         .onAppear(perform: reload)
+        .onChange(of: model.clockFormat) { format in text = format.displayLog(rawLog) }
         .onReceive(timer) { _ in
             if autoRefresh { reload() }
         }
     }
 
     private func reload() {
-        text = AppLog.tail()
+        let raw = AppLog.tail()
+        guard raw != rawLog else { return }
+        rawLog = raw
+        text = model.clockFormat.displayLog(raw)
     }
 }

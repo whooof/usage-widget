@@ -11,7 +11,7 @@
 [![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)](swift/Package.swift)
 [![MIT License](https://img.shields.io/badge/license-MIT-168354)](LICENSE)
 
-[Install](#install) · [Screenshots](#screenshots) · [Supported tools](#supported-tools) · [Settings](#settings) · [Changelog](CHANGELOG.md)
+[Install](#install) · [Screenshots](#screenshots) · [Supported tools](#supported-tools) · [Ping My Agent](#ping-my-agent) · [Settings](#settings) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -24,7 +24,8 @@ Click the menu bar icon to check which tool is close to its limit and when the n
 - **Quotas** — compare short and weekly limits, including model-specific caps where available.
 - **Alerts** — get a local notification when a fresh reading crosses a threshold you set.
 - **Usage** — follow daily, weekly and lifetime token counts from local logs. Review estimated API costs for today and this week.
-- **Layout** — choose the tools, card density, theme and language you prefer.
+- **[Ping My Agent](#ping-my-agent)** — send a short Antigravity request after a reset to try to start the next quota window. Enabled by default and uses quota.
+- **Layout** — choose your tools, card density, theme, language and 12- or 24-hour clock.
 
 ## Install
 
@@ -42,7 +43,7 @@ The script installs the app in `~/Applications`. Click the menu bar icon to enab
 
 ## Screenshots
 
-All three layouts use sample data. **Comfortable** (above) shows token totals, estimated costs and reset times.
+All three layouts use sample data. The time next to each tool shows its latest quota reading. Hover over it for the full date and time. **Comfortable** (above) also shows token totals, estimated costs and reset times.
 
 | Compact · Two columns | Minimal · One column |
 | :---: | :---: |
@@ -58,8 +59,6 @@ All three layouts use sample data. **Comfortable** (above) shows token totals, e
 | Grok (opt-in) | `grok usage --json` | xAI billing endpoint for older CLIs |
 
 **Privacy.** Token history stays on your Mac and works offline. Enabled account checks may contact providers every five minutes and on manual refresh. See [Security](SECURITY.md) for credential handling, including the Grok fallback.
-
-**Ping My Agent is on by default for Antigravity.** Click the Antigravity card to choose groups, disable 5h or weekly pings, or send a manual ping. After a reset or on first finding a full window without a reset date, the widget sends “Reply only OK” once per selected group. This consumes quota and may use credits. A reply does not guarantee that the provider started a new window.
 
 <details>
 <summary>How readings and token totals work</summary>
@@ -130,6 +129,16 @@ is shown separately. Validate by opening Claude and completing a response.
 
 </details>
 
+## Ping My Agent
+
+Ping My Agent aims to start the next quota window while you’re away. Suppose your allowance refills at 8 AM and you start coding at 10 AM. If the five-hour timer starts on first use, a ping at 8 AM could move the next reset from 3 PM to 1 PM. The provider decides when the timer starts. An `OK` reply only confirms that the model answered.
+
+**Enabled by default for Antigravity.** Each ping sends `Reply only OK` through the `agy` CLI. It uses quota and may cost credits. The widget runs the command in a dedicated directory with sandboxing and plan mode enabled.
+
+- **Automatic pings** run after a fresh reading shows a reset, or the first time a window has its full allowance and no reset date. The widget makes one attempt per selected model group, even if both windows reset together.
+- **Controls** are on the **Antigravity → Ping My Agent** panel. Choose Gemini or Claude/GPT, or both. Turn off **After a 5h reset** and **After a weekly reset** to stop automatic pings. Use **Ping now** for a manual request.
+- **Safeguards** apply to manual and automatic requests. The widget needs fresh readings and available quota in both windows for the selected group. The panel shows the last successful ping or an unconfirmed attempt.
+
 ## Settings
 
 First run writes `config.json` to
@@ -139,11 +148,13 @@ old Python version's `~/.config/usage-widget/` are migrated automatically.
 ```json
 {
   "refresh_seconds": 120,
+  "time_format": 24,
   "alert_thresholds": [75, 90, 100],
   "weekly_token_budget": { "Claude Code": 40000000 }
 }
 ```
 
+- `time_format` — choose `12` or `24` (default) independently of the app language.
 - `weekly_token_budget` — optional personal budget for local tokens, disabled
   by default. Existing settings are preserved. This estimate does not measure
   the subscription limit or trigger alerts.

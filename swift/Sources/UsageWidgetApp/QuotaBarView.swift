@@ -4,7 +4,6 @@ import UsageWidgetKit
 struct QuotaBarView: View {
     let quota: QuotaWindow
     let strings: Strings
-    let locale: Locale
     var compact: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -15,8 +14,7 @@ struct QuotaBarView: View {
 
     private var resetsText: String? {
         guard let resetsAt = quota.resetsAt else { return nil }
-        let style = Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale)
-        return "\(strings.resets) \(resetsAt.formatted(style))"
+        return "\(strings.resets) \(strings.dateTime(resetsAt, abbreviated: true))"
     }
 
     var body: some View {
@@ -45,10 +43,6 @@ struct QuotaBarView: View {
                 Text(resetsText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-            }
-            if !compact, let observedAt = quota.observedAt {
-                Text(strings.lastObservation + " " + observedAt.formatted(Date.FormatStyle(date: .numeric, time: .shortened).locale(locale)))
-                    .font(.caption2).foregroundStyle(.secondary)
             }
             if let note = strings.quotaStatus(quota) {
                 Text(note)
