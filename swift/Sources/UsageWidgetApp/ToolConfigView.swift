@@ -87,6 +87,7 @@ struct ToolConfigView: View {
                     }
                 }
             }
+            if tool == "Claude Code" { claudePingSection }
             if let stats = model.snapshot.tools.first(where: { $0.tool == tool }),
                stats.quotas.contains(where: { (stats.quotaHistory[$0.id]?.count ?? 0) > 1 }) {
                 Section(strings.quotaHistory) {
@@ -148,6 +149,64 @@ struct ToolConfigView: View {
         .onAppear { budgetText = String(model.weeklyBudget(for: tool)) }
         .onDisappear(perform: saveBudget)
     }
+
+    private var claudePingSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 5) {
+                Label("Ping My Agent", systemImage: "paperplane").font(.headline)
+                Text(strings.claudePingHint)
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Toggle(strings.pingShort, isOn: $model.claudePing.automatic)
+            Picker(strings.pingModel, selection: $model.claudePing.model) {
+                ForEach(ClaudePing.Model.allCases, id: \.self) { choice in
+                    Text(choice.rawValue.capitalized).tag(choice)
+                }
+            }
+            .pickerStyle(.segmented)
+            if model.claudePing.automatic {
+                Toggle(strings.pingSchedule, isOn: $model.claudePing.scheduled)
+                if model.claudePing.scheduled {
+                    HStack(spacing: 16) {
+                        hourPicker(strings.pingStart, selection: $model.claudePing.start)
+                        hourPicker(strings.pingEnd, selection: $model.claudePing.end)
+                    }
+                    if model.claudePing.start == model.claudePing.end {
+                        Text(strings.pingHoursError).foregroundStyle(.orange)
+                    }
+                }
+            }
+            HStack {
+                Button(model.claudePingRunning ? strings.pingBusy : strings.pingNow, action: model.pingClaudeNow)
+                    .disabled(model.isRefreshing || model.claudePingRunning || !model.enabledSources.contains(tool))
+                Spacer()
+                if let time = model.claudePingSuccess {
+                    Text("\(strings.pingLast) · \(strings.dateTime(Date(timeIntervalSince1970: time)))")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+            }
+            if let status = model.claudePingStatus {
+                Text(strings.pingResult(status)).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .disabled(model.recoveryFile != nil)
+    }
+
+    private func hourPicker(_ label: String, selection: Binding<Int>) -> some View {
+        Picker(label, selection: selection) {
+            ForEach(0..<24, id: \.self) { hour in
+                let time = Date(timeIntervalSince1970: Double(hour * 3600))
+                Text(model.clockFormat.time(time, calendar: Self.utc)).tag(hour)
+            }
+        }
+    }
+
+    private static let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }()
 
     private func saveBudget() {
         guard let value = Int(budgetText), value >= 0, value != model.weeklyBudget(for: tool) else { return }

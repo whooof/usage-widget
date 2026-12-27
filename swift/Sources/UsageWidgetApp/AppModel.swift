@@ -12,6 +12,15 @@ final class AppModel: ObservableObject {
     @Published private(set) var pingSuccess: [String: Double]
     private var manualPing = false
 
+    @Published var claudePing: ClaudePing {
+        didSet { persist("claude_ping", claudePing.settings) }
+    }
+    @Published private(set) var claudePingRunning = false
+    @Published private(set) var claudePingStatus: ClaudePing.Status?
+    @Published private(set) var claudePingSuccess: Double?
+    private var manualClaudePing = false
+    private var awaitingClaudeWindow = false
+
     @Published var snapshot: Snapshot
     @Published var autostartEnabled: Bool
     @Published private(set) var isRefreshing = false
@@ -33,7 +42,13 @@ final class AppModel: ObservableObject {
     @Published var enabledSources: Set<String> {
         didSet {
             guard enabledSources != oldValue else { return }
-            if !enabledSources.contains("Claude Code") { isRunningClaudeRefresh = false; claudeRefreshStatus = nil }
+            if !enabledSources.contains("Claude Code") {
+                isRunningClaudeRefresh = false
+                claudeRefreshStatus = nil
+                manualClaudePing = false
+                awaitingClaudeWindow = false
+                claudePingStatus = nil
+            }
             if !enabledSources.contains("Antigravity") { manualPing = false }
             persist("enabled_sources", enabledSources.sorted())
             snapshot = Snapshot(generatedAt: snapshot.generatedAt, tools: snapshot.tools.filter { enabledSources.contains($0.tool) }, state: snapshot.state, completedAt: snapshot.completedAt)
@@ -139,6 +154,8 @@ final class AppModel: ObservableObject {
         recoveryFile = result.recoveryFile
         let loaded = result.values
         config = loaded
+        claudePing = ClaudePing.load(loaded["claude_ping"])
+        claudePingSuccess = loaded["claude_ping_success"] as? Double
         pingOptions = (loaded["agent_ping_options"] as? [String]).map { Set($0) } ?? []
         pingSuccess = loaded["agent_ping_success"] as? [String: Double] ?? [:]
         let cached = Aggregate.loadCache() ?? .notRefreshed
@@ -216,6 +233,7 @@ final class AppModel: ObservableObject {
                     let previous = snapshot.tools.first { $0.tool == name }
                     var local = previous ?? ToolStats(tool: name)
                     if name == "Claude Code" {
+                        handleClaudePing(result.quotas)
                         let source = ClaudeCodeSource()
                         let fallback = source.quota()
                         if !fallback.isEmpty || local.quotas.first?.quality != .estimated { local.quotas = fallback }
@@ -360,6 +378,75 @@ final class AppModel: ObservableObject {
             }
             if sent && enabledSources.contains("Antigravity") {
                 enqueue(history: false, accounts: ["Antigravity"], background: true)
+            }
+        }
+    }
+
+    func pingClaudeNow() {
+        guard !isRefreshing, !claudePingRunning, recoveryFile == nil, enabledSources.contains("Claude Code") else { return }
+        manualClaudePing = true
+        claudePingStatus = nil
+        enqueue(history: false, accounts: ["Claude Code"], background: false)
+    }
+
+    private func handleClaudePing(_ quotas: [QuotaWindow]) {
+        let manual = manualClaudePing
+        manualClaudePing = false
+        let now = Date()
+        if case .confirmed(let reset) = claudePingStatus, reset <= now { claudePingStatus = nil }
+        if awaitingClaudeWindow, let success = claudePingSuccess, now.timeIntervalSince1970 - success > 600 {
+            awaitingClaudeWindow = false
+            claudePingStatus = nil
+        }
+        if awaitingClaudeWindow, let reset = quotas.first(where: { $0.id == "five_hour" })?.resetsAt,
+           reset > now {
+            claudePingStatus = .confirmed(reset)
+            awaitingClaudeWindow = false
+        }
+        let options = claudePing
+        guard recoveryFile == nil, !claudePingRunning,
+              manual || (options.automatic && options.allows(hour: Calendar.current.component(.hour, from: Date())))
+        else { return }
+        let last = config["claude_ping_attempt"] as? Double
+        if let reason = ClaudePing.blocked(quotas, lastAttempt: last, manual: manual) {
+            if manual { claudePingStatus = reason }
+            return
+        }
+        claudePingRunning = true
+        Task {
+            defer { claudePingRunning = false }
+            let cli = await Task.detached(priority: .utility) { ClaudePing.subscriptionCLI() }.value
+            guard enabledSources.contains("Claude Code"), options == claudePing,
+                  manual || options.allows(hour: Calendar.current.component(.hour, from: Date())) else { return }
+            guard ClaudePing.blocked(quotas, lastAttempt: last, manual: manual) == nil else {
+                claudePingStatus = .unavailable
+                return
+            }
+            guard let cli else {
+                claudePingStatus = .subscriptionRequired
+                return
+            }
+            // Commit the reservation before sending, including across app restarts.
+            var updated = config
+            updated["claude_ping_attempt"] = Date().timeIntervalSince1970
+            guard Config.save(updated) else {
+                claudePingStatus = .saveFailed
+                return
+            }
+            config = updated
+            awaitingClaudeWindow = false
+            let success = await Task.detached(priority: .utility) { options.send(using: cli) }.value
+            guard success else {
+                claudePingStatus = .failed
+                return
+            }
+            let time = Date().timeIntervalSince1970
+            claudePingSuccess = time
+            persist("claude_ping_success", time)
+            claudePingStatus = .answered
+            if enabledSources.contains("Claude Code") {
+                awaitingClaudeWindow = true
+                enqueue(history: false, accounts: ["Claude Code"], background: true)
             }
         }
     }

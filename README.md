@@ -24,7 +24,7 @@ Click the menu bar icon to check which tool is close to its limit and when the n
 - **Quotas** — compare short and weekly limits, including model-specific caps where available.
 - **Alerts** — get a local notification when a fresh reading crosses a threshold you set.
 - **Usage** — follow daily, weekly and lifetime token counts from local logs. Review estimated API costs for today and this week.
-- **[Ping My Agent](#ping-my-agent)** — send a short Antigravity request after a reset to try to start the next quota window. Enabled by default and uses quota.
+- **[Ping My Agent](#ping-my-agent)** — try to start a new window with a short message. Claude Code is opt-in. Antigravity starts enabled. Both use quota.
 - **Layout** — choose your tools, card density, theme, language and 12- or 24-hour clock.
 
 ## Install
@@ -48,6 +48,12 @@ All three layouts use sample data. The time next to each tool shows its latest q
 | Compact · Two columns | Minimal · One column |
 | :---: | :---: |
 | <img src="docs/screenshots/compact.png" width="540" alt="Four tools in a light two-column layout with quota bars"> | <img src="docs/screenshots/minimal.png" width="290" alt="Four tools in a dark single column with quota percentages"> |
+
+Open **Settings → Data sources** and click **Configuration** beside a provider. The examples below show an optional morning schedule and sample readings.
+
+| Claude Code · Scheduled pings | Antigravity · Model groups |
+| :---: | :---: |
+| <img src="docs/screenshots/claude-ping.png" width="410" alt="Claude Code with Haiku and automatic pings between 7 AM and 11 PM"> | <img src="docs/screenshots/antigravity-ping.png" width="410" alt="Antigravity reset triggers and model groups"> |
 
 ## Supported tools
 
@@ -133,6 +139,18 @@ is shown separately. Validate by opening Claude and completing a response.
 
 Ping My Agent aims to start the next quota window while you’re away. Suppose your allowance refills at 8 AM and you start coding at 10 AM. If the five-hour timer starts on first use, a ping at 8 AM could move the next reset from 3 PM to 1 PM. The provider decides when the timer starts. An `OK` reply only confirms that the model answered.
 
+### Claude Code
+
+**Off by default.** Open **Settings → Data sources → Claude Code → Configuration**. Choose Haiku (default), Sonnet or Opus. **Ping now** works without enabling automation. **After a 5h reset** also covers the first idle window the widget detects. Optionally restrict automatic sends to local hours. The start is inclusive and the end exclusive. Overnight ranges work. Equal hours pause automation.
+
+The app checks while running, during live Claude account refreshes (normally every five minutes). It requires a fresh, unused five-hour window with no reset time, a weekly reading and available quota across reported limits. Missing or estimated data blocks the request. An active session is left alone. There is no weekly trigger because [Claude’s weekly reset time is fixed](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work).
+
+The widget checks for a first-party Claude.ai Pro, Max or Team login through `claude auth status`. It skips API-key logins and provider environment overrides. It sends `Reply only OK` with `claude -p` in restricted mode with tools, session persistence and external MCP servers disabled. [Subscription usage applies](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). Check your account's usage credit settings before enabling automation.
+
+Attempts are saved before sending. Automatic retries wait at least five hours, including after a restart or failure. A manual retry requires a minute. After an OK reply the panel shows the last success time and requests a fresh reading. A new reset time indicates an active window.
+
+### Antigravity
+
 **Enabled by default for Antigravity.** Each ping sends `Reply only OK` through the `agy` CLI. It uses quota and may cost credits. The widget runs the command in a dedicated directory with sandboxing and plan mode enabled.
 
 - **Automatic pings** run after a fresh reading shows a reset, or the first time a window has its full allowance and no reset date. The widget makes one attempt per selected model group, even if both windows reset together.
@@ -140,6 +158,10 @@ Ping My Agent aims to start the next quota window while you’re away. Suppose y
 - **Safeguards** apply to manual and automatic requests. The widget needs fresh readings and available quota in both windows for the selected group. The panel shows the last successful ping or an unconfirmed attempt.
 
 ## Settings
+
+**General** controls refresh, login, alerts, language and time. **Appearance** controls the menu bar icon, theme and card layout. **Data sources** lets you toggle providers or open their settings. Both windows can be resized.
+
+<img src="docs/screenshots/sources.png" width="500" alt="Data sources with configuration buttons and on/off switches for four providers">
 
 First run writes `config.json` to
 `~/Library/Application Support/usage-widget/`. Existing settings from the
@@ -149,6 +171,7 @@ old Python version's `~/.config/usage-widget/` are migrated automatically.
 {
   "refresh_seconds": 120,
   "time_format": 24,
+  "claude_ping": { "automatic": false, "model": "haiku", "scheduled": false, "start": 7, "end": 23 },
   "alert_thresholds": [75, 90, 100],
   "weekly_token_budget": { "Claude Code": 40000000 }
 }

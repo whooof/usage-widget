@@ -29,6 +29,27 @@ struct Strings: Sendable {
     var pingBusy: String { t("Sending…", "Wysyłanie…") }
     var pingFailed: String { t("Ping unconfirmed", "Brak potwierdzenia") }
     var pingLast: String { t("Last success", "Ostatni udany ping") }
+    var claudePingHint: String {
+        t("Sends “Reply only OK” when the 5h window is idle. Uses subscription quota. API keys are not supported.",
+          "Wysyła „Reply only OK”, gdy okno 5 h jest nieaktywne. Zużywa limit abonamentu. Klucze API nie są obsługiwane.")
+    }
+    var pingModel: String { t("Model", "Model") }
+    var pingSchedule: String { t("Limit automatic pings to selected hours", "Ogranicz automatyczne pingi do wybranych godzin") }
+    var pingStart: String { t("From", "Od") }
+    var pingEnd: String { t("Until", "Do") }
+    var pingHoursError: String { t("Choose different hours to allow pings.", "Wybierz różne godziny, aby włączyć pingi.") }
+    func pingResult(_ status: ClaudePing.Status) -> String {
+        switch status {
+        case .unavailable: t("Fresh 5h and weekly limits with quota available are required.", "Potrzebne są aktualne odczyty i wolny limit 5 h oraz tygodniowy.")
+        case .active: t("The 5h window is already active.", "Okno 5 h jest już aktywne.")
+        case .duplicate: t("A ping was just attempted. Wait a minute.", "Przed kolejną próbą odczekaj minutę.")
+        case .subscriptionRequired: t("Check Claude CLI login. Requires Claude.ai Pro, Max or Team without API overrides.", "Sprawdź logowanie w Claude CLI. Wymagany plan Claude.ai Pro, Max lub Team bez nadpisanych ustawień API.")
+        case .saveFailed: t("Could not save the attempt. No ping sent.", "Nie udało się zapisać próby. Ping nie został wysłany.")
+        case .failed: pingFailed
+        case .answered: t("Claude replied. Waiting for a reset time.", "Claude odpowiedział. Oczekiwanie na czas resetu.")
+        case .confirmed(let date): t("Active window · resets \(dateTime(date))", "Aktywne okno · reset \(dateTime(date))")
+        }
+    }
     var pingHint: String {
         t("Sends “Reply only OK” once per selected group after reset or when first found idle. Uses Antigravity quota only. This does not start a Claude Code session.",
           "Wysyła „Reply only OK” raz na wybraną grupę po resecie lub pierwszym wykryciu pełnego limitu bez daty resetu. Zużywa limit Antigravity. Nie uruchamia sesji Claude Code.")

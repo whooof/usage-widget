@@ -32,6 +32,7 @@ final class ToolConfigWindowController: NSObject, NSWindowDelegate {
         if let window, currentTool != tool || !window.isVisible {
             let height: CGFloat = switch tool {
             case "Antigravity": 660
+            case "Claude Code": 700
             case "Grok": 300
             default: 390
             }
