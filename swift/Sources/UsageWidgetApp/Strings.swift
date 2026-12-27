@@ -30,8 +30,8 @@ struct Strings: Sendable {
     var pingFailed: String { t("Ping unconfirmed", "Brak potwierdzenia") }
     var pingLast: String { t("Last success", "Ostatni udany ping") }
     var pingHint: String {
-        t("Sends “Reply only OK” once per selected group after reset or when first found idle. Uses quota.",
-          "Wysyła „Reply only OK” raz na wybraną grupę po resecie lub pierwszym wykryciu pełnego limitu bez daty resetu. Zużywa limit.")
+        t("Sends “Reply only OK” once per selected group after reset or when first found idle. Uses Antigravity quota only. This does not start a Claude Code session.",
+          "Wysyła „Reply only OK” raz na wybraną grupę po resecie lub pierwszym wykryciu pełnego limitu bez daty resetu. Zużywa limit Antigravity. Nie uruchamia sesji Claude Code.")
     }
 
     private func t(_ en: String, _ pl: String) -> String {
@@ -56,6 +56,14 @@ struct Strings: Sendable {
     var refreshing: String { t("Refreshing", "Odświeżanie") }
 
     // Settings window
+    var general: String { t("General", "Ogólne") }
+    var appearance: String { t("Appearance", "Wygląd") }
+    var refreshSettings: String { t("Background refresh", "Odświeżanie w tle") }
+    var systemSettings: String { t("Startup and notifications", "Uruchamianie i powiadomienia") }
+    var regionSettings: String { t("Language and time", "Język i czas") }
+    var cardSettings: String { t("Usage cards", "Karty zużycia") }
+    var quotaHistory: String { t("Recent usage", "Ostatnie odczyty") }
+    var pingGroups: String { t("Model groups", "Grupy modeli") }
     var settingsTitle: String { t("UsageWidget Settings", "Ustawienia UsageWidget") }
     var refreshInterval: String { t("Refresh interval", "Interwał odświeżania") }
     var showOnRefreshLabel: String { t("Show popover on background refresh", "Pokaż okienko przy odświeżaniu w tle") }

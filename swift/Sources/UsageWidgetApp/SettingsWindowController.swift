@@ -18,7 +18,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     func show(model: AppModel) {
         if window == nil {
-            let win = AppWindowFactory.make(rootView: SettingsView(model: model))
+            let win = AppWindowFactory.make(rootView: SettingsView(model: model), resizable: true)
+            win.setContentSize(NSSize(width: 550, height: 580))
             win.delegate = self
             window = win
         }

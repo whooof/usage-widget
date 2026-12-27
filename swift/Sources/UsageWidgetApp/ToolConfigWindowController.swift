@@ -8,6 +8,7 @@ final class ToolConfigWindowController: NSObject, NSWindowDelegate {
     static let shared = ToolConfigWindowController()
 
     private var window: NSWindow?
+    private var currentTool: String?
     private var hosting: NSHostingController<AnyView>?
 
     func windowWillClose(_ notification: Notification) {
@@ -24,9 +25,19 @@ final class ToolConfigWindowController: NSObject, NSWindowDelegate {
         } else {
             let controller = NSHostingController(rootView: AnyView(view.id(tool)))
             hosting = controller
-            let win = AppWindowFactory.make(contentViewController: controller)
+            let win = AppWindowFactory.make(contentViewController: controller, resizable: true)
             win.delegate = self
             window = win
+        }
+        if let window, currentTool != tool || !window.isVisible {
+            let height: CGFloat = switch tool {
+            case "Antigravity": 660
+            case "Grok": 300
+            default: 390
+            }
+            let width = window.isVisible ? window.contentLayoutRect.width : 540
+            window.setContentSize(NSSize(width: width, height: height))
+            currentTool = tool
         }
         AppWindowFactory.present(window, title: "\(tool) \(model.strings.configurationTitle)")
     }

@@ -14,8 +14,8 @@ struct ToolCardView: View {
 
     private var strings: Strings { model.strings }
 
-    private var symbolName: String {
-        switch stats.tool {
+    static func symbolName(for tool: String) -> String {
+        switch tool {
         case "Codex": return "terminal"
         case "Antigravity": return "atom"
         case "Grok": return "bolt"
@@ -65,7 +65,7 @@ struct ToolCardView: View {
 
     private var headerRow: some View {
         HStack(spacing: 6) {
-            Image(systemName: symbolName)
+            Image(systemName: Self.symbolName(for: stats.tool))
                 .foregroundStyle(.secondary)
             Text(stats.tool)
                 .font(density == "minimal" ? .subheadline.weight(.medium) : .title3.weight(.semibold))
